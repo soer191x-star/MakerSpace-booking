@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Makerspace – Ugebooking</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f4f0;
+    color: #1a1a18;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: #5f5e5a;
+    margin-bottom: 2rem;
+  }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #5f5e5a;
+    margin-bottom: 1.5rem;
+    align-items: center;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 0.5px solid #ccc;
+  }
+
+  .count-label {
+    margin-left: auto;
+    font-weight: 500;
+    color: #1a1a18;
+  }
+
+  #calendar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+    margin-bottom: 2rem;
+  }
+
+  .week-cell {
+    border-radius: 8px;
+    padding: 10px 8px;
+    border: 0.5px solid #d3d1c7;
+    background: #fff;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .week-cell.free:hover {
+    background: #e6f1fb;
+    border-color: #85b7eb;
+  }
+
+  .week-cell.booked {
+    background: #e1f5ee;
+    border-color: #5dcaa5;
+    cursor: pointer;
+  }
+
+  .week-cell.holiday {
+    background: #f1efe8;
+    border-color: #d3d1c7;
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  .week-cell.selected {
+    background: #e6f1fb;
+    border: 2px solid #378add;
+  }
+
+  .wnum {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a1a18;
+  }
+
+  .wdate {
+    font-size: 11px;
+    color: #888780;
+    margin-top: 2px;
+  }
+
+  .wclass {
+    font-size: 11px;
+    color: #085041;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  .wferie {
+    font-size: 11px;
+    color: #888780;
+    margin-top: 4px;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid #d3d1c7;
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .modal h2 {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .modal p {
+    font-size: 13px;
+    color: #5f5e5a;
+    margin-bottom: 1rem;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 0 12px;
+    height: 36px;
+    border: 0.5px solid #b4b2a9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+    color: #1a1a18;
+    margin-bottom: 1rem;
+    outline: none;
+  }
+
+  input[type="text"]:focus {
+    border-color: #378add;
+    box-shadow: 0 0 0 3px rgba(55,138,221,0.15);
+  }
+
+  input[type="text"].error {
+    border-color: #e24b4a;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    padding: 0 16px;
+    height: 36px;
+    border-radius: 8px;
+    border: 0.5px solid #b4b2a9;
+    background: transparent;
+    font-size: 14px;
+    font-family: inherit;
+    color: #1a1a18;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  button:hover { background: #f1efe8; }
+  button:active { transform: scale(0.98); }
+
+  button.primary {
+    background: #1a1a18;
+    color: #fff;
+    border-color: #1a1a18;
+  }
+
+  button.primary:hover { background: #2c2c2a; }
+
+  button.danger {
+    color: #a32d2d;
+    border-color: #f09595;
+  }
+
+  button.danger:hover { background: #fcebeb; }
+
+  /* Booket liste */
+  .booked-list {
+    margin-top: 2rem;
+  }
+
+  .booked-list h3 {
+    font-size: 14px;
+    font-weight: 500;
+    color: #5f5e5a;
+    margin-bottom: 8px;
+  }
+
+  .booked-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 0.5px solid #d3d1c7;
+    font-size: 13px;
+  }
+
+  .booked-row span:last-child {
+    font-weight: 500;
+    color: #085041;
+  }
+
+  .status-bar {
+    font-size: 13px;
+    color: #5f5e5a;
+    margin-bottom: 1rem;
+    min-height: 20px;
+  }
+
+  .status-bar.loading { color: #888; font-style: italic; }
+
+  @media (max-width: 480px) {
+    #calendar { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<h1>Makerspace – Ugebooking</h1>
+<p class="subtitle">Storebæltskolen · Skoleåret 2026/2027</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#fff;"></div> Ledig</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e1f5ee;border-color:#5dcaa5;"></div> Booket</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f1efe8;opacity:0.6;"></div> Ferie</div>
+  <span class="count-label" id="count-label"></span>
+</div>
+
+<div class="status-bar loading" id="status-bar">Henter bookinger...</div>
+
+<div id="calendar"></div>
+
+<div class="booked-list" id="booked-list"></div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBN8kflsTewyBO91SUFZa-4EWCsS2-5Aa0",
+  authDomain: "makerspace-booking-3ac09.firebaseapp.com",
+  databaseURL: "https://makerspace-booking-3ac09-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "makerspace-booking-3ac09",
+  storageBucket: "makerspace-booking-3ac09.firebasestorage.app",
+  messagingSenderId: "93041505024",
+  appId: "1:93041505024:web:52d6a138ad16880af739e5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const bookingsRef = ref(db, 'bookings');
+
+const HOLIDAYS = [
+  '2026-42', '2026-52', '2027-1', '2027-8', '2027-13'
+];
+
+function getWeekDates(week, year) {
+  const jan4 = new Date(year, 0, 4);
+  const startOfWeek1 = new Date(jan4);
+  startOfWeek1.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
+  const d = new Date(startOfWeek1);
+  d.setDate(d.getDate() + (week - 1) * 7);
+  const end = new Date(d);
+  end.setDate(end.getDate() + 4);
+  const fmt = dt => dt.getDate() + '/' + (dt.getMonth() + 1);
+  return fmt(d) + ' – ' + fmt(end);
+}
+
+function buildWeeks() {
+  const weeks = [];
+  let w = 34, y = 2026;
+  while (true) {
+    weeks.push({ week: w, year: y });
+    const k = y + '-' + w;
+    w++;
+    const dec28 = new Date(y, 11, 28);
+    const maxWeek = (dec28.getDay() === 4) ? 53 : 52;
+    if (w > maxWeek) { w = 1; y++; }
+    if (w === 27 && y === 2027) break;
+  }
+  return weeks;
+}
+
+const weeks = buildWeeks();
+let bookings = {};
+let selected = null;
+
+function key(week, year) { return year + '-' + week; }
+
+onValue(bookingsRef, snapshot => {
+  bookings = snapshot.val() || {};
+  document.getElementById('status-bar').textContent = '';
+  document.getElementById('status-bar').className = 'status-bar';
+  render();
+});
+
+function render() {
+  const cal = document.getElementById('calendar');
+  cal.innerHTML = '';
+
+  weeks.forEach(({ week, year }) => {
+    const k = key(week, year);
+    const isHoliday = HOLIDAYS.includes(k);
+    const isBooked = !!bookings[k];
+    const isSelected = selected === k;
+
+    const cell = document.createElement('div');
+    cell.className = 'week-cell ' + (isHoliday ? 'holiday' : isBooked ? 'booked' : isSelected ? 'selected' : 'free');
+
+    cell.innerHTML = `
+      <div class="wnum">Uge ${week}</div>
+      <div class="wdate">${getWeekDates(week, year)}</div>
+      ${isBooked ? `<div class="wclass">${bookings[k]}</div>` : ''}
+      ${isHoliday ? `<div class="wferie">Ferie</div>` : ''}
+    `;
+
+    if (!isHoliday) {
+      cell.addEventListener('click', () => {
+        selected = isSelected ? null : k;
+        render();
+        if (selected) openModal(k, isBooked);
+        else closeModal();
+      });
+    }
+
+    cal.appendChild(cell);
+  });
+
+  const bookable = weeks.filter(({ week, year }) => !HOLIDAYS.includes(key(week, year))).length;
+  const bookedCount = Object.keys(bookings).length;
+  document.getElementById('count-label').textContent = bookedCount + ' / ' + bookable + ' uger booket';
+
+  renderBookedList();
+}
+
+function openModal(k, isBooked) {
+  const [yr, wk] = k.split('-');
+  const weekLabel = 'Uge ' + wk + ' (' + getWeekDates(parseInt(wk), parseInt(yr)) + ')';
+  const content = document.getElementById('modal-content');
+
+  if (isBooked) {
+    content.innerHTML = `
+      <h2>${weekLabel}</h2>
+      <p>Booket af: <strong>${bookings[k]}</strong></p>
+      <div class="btn-row">
+        <button class="danger" id="btn-delete">Slet booking</button>
+        <button id="btn-close">Luk</button>
+      </div>
+    `;
+    document.getElementById('btn-delete').onclick = () => deleteBooking(k);
+    document.getElementById('btn-close').onclick = closeModal;
+  } else {
+    content.innerHTML = `
+      <h2>Book ${weekLabel}</h2>
+      <p>Skriv klassenavn for at reservere ugen.</p>
+      <input type="text" id="class-input" placeholder="Klassenavn (fx 6A)" maxlength="30" />
+      <div class="btn-row">
+        <button class="primary" id="btn-confirm">Book uge</button>
+        <button id="btn-cancel">Annuller</button>
+      </div>
+    `;
+    document.getElementById('btn-confirm').onclick = () => confirmBooking(k);
+    document.getElementById('btn-cancel').onclick = closeModal;
+    document.getElementById('class-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') confirmBooking(k);
+    });
+    setTimeout(() => document.getElementById('class-input')?.focus(), 50);
+  }
+
+  document.getElementById('modal-overlay').classList.add('active');
+}
+
+function closeModal() {
+  selected = null;
+  document.getElementById('modal-overlay').classList.remove('active');
+  render();
+}
+
+async function confirmBooking(k) {
+  const input = document.getElementById('class-input');
+  const name = input?.value.trim();
+  if (!name) { input.classList.add('error'); return; }
+  await set(ref(db, 'bookings/' + k), name);
+  closeModal();
+}
+
+async function deleteBooking(k) {
+  await remove(ref(db, 'bookings/' + k));
+  closeModal();
+}
+
+function renderBookedList() {
+  const el = document.getElementById('booked-list');
+  const entries = Object.entries(bookings).sort((a, b) => a[0].localeCompare(b[0]));
+  if (entries.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = '<h3>Bookede uger</h3>' + entries.map(([k, cls]) => {
+    const [yr, wk] = k.split('-').map(Number);
+    return `<div class="booked-row">
+      <span>Uge ${wk} – ${getWeekDates(wk, yr)}</span>
+      <span>${cls}</span>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+</script>
+</body>
+</html>
